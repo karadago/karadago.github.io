@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grading Tool</title>
+<style>
+:root{--bg:#f0f0f0;--panel:#fff;--ink:#000;--muted:#555;--line:#000;--soft:#e8e8e8;--bad:#d9534f;--blue:#0275d8;}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Courier New',Courier,monospace;font-size:14px;line-height:1.45;background:var(--bg);color:var(--ink);padding:20px}
+.container{max-width:1500px;margin:0 auto;background:#fff;border:2px solid #000;padding:20px}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+header h1{font-size:1.5em;margin:0 12px 0 0;font-weight:bold;text-transform:uppercase}
+header .sp{flex:1}
+.warning-box{border:2px solid #000;padding:10px;margin-bottom:16px;font-weight:bold}
+.upload-section{margin-bottom:20px;padding:16px;border:2px dashed #000;background:#fafafa;text-align:center}
+.upload-section.drag{background:#e8e8e8}
+.upload-section label{cursor:pointer;text-decoration:underline;font-weight:bold}
+.upload-section p{margin:6px 0}
+main{display:grid;grid-template-columns:430px minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:1150px){main{grid-template-columns:1fr}}
+.panel{background:#fff;border:2px solid #000;padding:14px;margin-bottom:16px}
+.panel h2{font-size:1em;text-transform:uppercase;margin:0 0 12px;font-weight:bold;border-bottom:1px solid #000;padding-bottom:6px}
+button{font:inherit;font-weight:bold;border:2px solid #000;background:#fff;color:#000;padding:5px 10px;border-radius:0;cursor:pointer;white-space:nowrap}
+button:hover{background:#000;color:#fff}
+button.primary{background:#000;color:#fff}
+button.primary:hover{background:#fff;color:#000}
+button.icon{padding:0 6px;border:1px solid transparent;background:transparent;font-size:15px;line-height:1.2}
+button.icon:hover{border-color:#000;background:#fff;color:var(--bad)}
+input,select{font:inherit;border:1px solid #000;border-radius:0;padding:4px 6px;background:#fff;color:#000}
+input[type=number]{width:74px}
+input[type=checkbox],input[type=radio]{accent-color:#000}
+input:focus,select:focus{outline:2px solid #000;outline-offset:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.note{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+.warn{color:var(--bad);font-weight:bold;font-size:12.5px;margin:6px 0 0}
+.hidden{display:none!important}
+.seg{display:inline-flex;border:2px solid #000;justify-self:start;width:max-content}
+.seg label{padding:5px 12px;cursor:pointer;border-right:2px solid #000;font-weight:bold}
+.seg label:last-child{border-right:0}
+.seg input{display:none}
+.seg label:has(input:checked){background:#000;color:#fff}
+.comp-head,.comp{display:grid;grid-template-columns:1fr 70px 70px 26px;gap:6px;align-items:center}
+.comp-head{font-size:11.5px;font-weight:bold;text-transform:uppercase;margin-bottom:4px}
+.comp{margin-bottom:6px}
+.comp input{width:100%}
+.sub{border-top:1px dashed #000;margin-top:12px;padding-top:12px}
+table.mini{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:8px}
+table.mini th,table.mini td{white-space:nowrap;padding:3px 5px;border:1px solid #000;text-align:left}
+table.mini th{background:var(--soft);font-weight:bold}
+table.mini input{width:80px;padding:2px 5px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:0;margin-bottom:16px;border:1px solid #000;background:var(--soft)}
+.stat{padding:8px 10px;border-right:1px solid #000}
+.stat:last-child{border-right:0}
+.stat b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;text-transform:uppercase}
+.tablewrap{overflow:auto;border:2px solid #000;max-height:70vh;background:#fff}
+table.grades{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+table.grades th{position:sticky;top:0;background:var(--soft);z-index:2;text-align:left;font-weight:bold;padding:6px;border-bottom:2px solid #000;white-space:nowrap}
+table.grades th small{display:block;font-weight:normal;font-size:11px}
+table.grades th.sortable{cursor:pointer;text-decoration:underline}
+table.grades td{border-bottom:1px solid #bbb;padding:1px 3px}
+table.grades td input{border:1px solid transparent;background:transparent;width:100%;min-width:90px;padding:3px 5px}
+table.grades td input.num{min-width:64px;width:72px;text-align:right}
+table.grades td input.email{min-width:180px}
+table.grades td input:hover{border-color:#999}
+table.grades td input:focus{background:#fff;border-color:#000;outline:0}
+table.grades td.rn,table.grades th.rn{font-size:11.5px;text-align:right;padding-right:8px;width:30px;color:var(--muted)}
+table.grades td.out{text-align:right;padding:0 8px;white-space:nowrap}
+table.grades td.out.miss{color:var(--bad);text-decoration:underline dotted}
+table.grades td.z{color:var(--muted)}
+.lg{display:inline-block;min-width:34px;text-align:center;padding:0 5px;border:1px solid #000;font-weight:bold;font-size:12.5px;background:#fff;color:#000}
+.lg.f{background:var(--bad);color:#fff}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:900px){.charts{grid-template-columns:1fr}}
+.charts svg{width:100%;height:auto;display:block}
+.charts svg text{font-size:11px;fill:#000;font-family:'Courier New',Courier,monospace}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:20;overflow:auto}
+.modal.open{display:flex}
+.modal .box{background:#fff;border:2px solid #000;max-width:920px;width:100%;padding:20px}
+.modal h3{margin:0 0 12px;font-size:1.2em;text-transform:uppercase}
+.mapgrid{display:grid;grid-template-columns:150px 1fr;gap:8px 12px;align-items:center;margin:10px 0}
+.mapgrid > label{font-weight:bold}
+.mapgrid select{max-width:320px}
+.maprow{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.preview{overflow:auto;max-height:200px;border:1px solid #000;margin:10px 0}
+.preview table{border-collapse:collapse;font-size:12px;width:100%}
+.preview th,.preview td{padding:3px 8px;border-bottom:1px solid #bbb;white-space:nowrap;text-align:left}
+.preview th{background:var(--soft);position:sticky;top:0;border-bottom:1px solid #000}
+.modal .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;border-top:2px solid #000;padding-top:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000;color:#fff;border:2px solid #000;padding:8px 14px;font-weight:bold;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;max-width:90vw}
+.toast.show{opacity:1}
+@media print{
+  header,.upload-section,.warning-box,.settings,.toolbar,.charts,button.icon{display:none!important}
+  body{padding:0;background:#fff}.container{border:0;padding:0}
+  main{display:block}
+  .tablewrap{max-height:none;overflow:visible}
+  table.grades th{position:static}
+  table.grades td input{border:0}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <h1>Grading Tool</h1>
+  <span class="sp"></span>
+  <button id="btnExport">Export CSV</button>
+  <button id="btnSave">Save project</button>
+  <button id="btnOpen">Open project</button>
+  <button id="btnPrint">Print</button>
+  <input type="file" id="fileJSON" accept=".json,application/json" class="hidden">
+</header>
+
+<div class="upload-section" id="uploadZone">
+  <label for="fileCSV">Browse for a CSV file</label>
+  <input type="file" id="fileCSV" accept=".csv,.txt,.tsv,text/csv" class="hidden">
+  <p>— OR —</p>
+  <b>Drop a CSV file here</b>
+  <p class="note">You will choose which columns hold the student ID, name, surname, e-mail and scores.</p>
+</div>
+
+<main>
+  <aside class="settings">
+    <section class="panel">
+      <h2>Scoring criteria &amp; weights</h2>
+      <div class="comp-head"><span>Criterion</span><span>Weight %</span><span>Max pts</span><span></span></div>
+      <div id="comps"></div>
+      <div class="row"><button id="btnAddComp">+ Add criterion</button></div>
+      <div id="wsum" class="note"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Grading method</h2>
+      <div class="seg">
+        <label><input type="radio" name="method" value="bell">Bell curve</label>
+        <label><input type="radio" name="method" value="catalogue">Catalogue</label>
+      </div>
+
+      <div id="bellBox" class="sub">
+        <div class="row"><label>Class mean corresponds to</label><select id="meanLetter"></select></div>
+        <div class="row"><label>Width of each letter</label><input type="number" id="width" step="0.05" min="0.05"><span>σ</span></div>
+        <div class="row"><label>Standard deviation</label>
+          <select id="sdType"><option value="sample">Sample (n−1)</option><option value="pop">Population (n)</option></select></div>
+        <div id="bounds"></div>
+      </div>
+
+      <div id="catBox" class="sub">
+        <p class="note" style="margin-top:0">Minimum weighted total (out of 100) for each letter.</p>
+        <div id="catTable"></div>
+        <div id="catWarn" class="warn"></div>
+        <div class="row"><button id="btnCatReset">Reset to default</button></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Final exam threshold</h2>
+      <label><input type="checkbox" id="useFinalMin"> Apply a minimum final exam score</label>
+      <div id="finalBox" class="sub">
+        <div class="row"><label>Final exam is</label><select id="finalId"></select></div>
+        <div class="row"><label>Minimum final exam score</label><input type="number" id="finalMin" step="any" min="0"><span id="finalMax" class="note" style="margin:0"></span></div>
+        <p class="note">Anyone below this score gets F, regardless of total. Missing final scores count as below.</p>
+        <div class="row" id="exclRow"><label><input type="checkbox" id="exclude"> Exclude these students from the bell curve mean and SD</label></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Low-score exclusion</h2>
+      <label><input type="checkbox" id="useLow"> Exclude weighted totals below a cut-off</label>
+      <div id="lowBox" class="sub">
+        <div class="row"><label>Exclude totals below</label><input type="number" id="lowCut" step="any" min="0"><span class="note" style="margin:0">out of 100</span></div>
+        <p class="note">These students are left out of the bell curve mean and SD.</p>
+        <div class="row"><label><input type="checkbox" id="lowF"> Grade them F</label></div>
+        <p class="note">If unticked, they still get a letter from the curve, but they don't shift it.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Rounding</h2>
+      <div class="row"><label>Weighted total decimals</label>
+        <select id="decimals"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></div>
+      <p class="note">Letters are assigned from the rounded total. Empty score cells count as 0 (shown underlined in red).</p>
+    </section>
+  </aside>
+
+  <section>
+    <div class="toolbar">
+      <button id="btnAdd1">+ Row</button>
+      <button id="btnAdd10">+ 10 rows</button>
+      <button id="btnTrim">Remove empty rows</button>
+      <button id="btnClear">Clear all</button>
+      <span class="note" style="margin:0">Tip: you can paste a block of cells copied from a spreadsheet into any cell.</span>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="tablewrap"><table class="grades" id="tbl"></table></div>
+    <div class="charts">
+      <div class="panel"><h2>Letter distribution</h2><div id="chartLetters"></div></div>
+      <div class="panel"><h2>Weighted totals</h2><div id="chartHist"></div></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="modal" id="impModal">
+  <div class="box">
+    <h3>Import from CSV</h3>
+    <div id="impBody"></div>
+    <div class="foot">
+      <button id="impCancel">Cancel</button>
+      <button class="primary" id="impGo">Import</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const LETTERS=['F','D','D+','C-','C','C+','B-','B','B+','A-','A'];
+const DEFAULT_CAT={'A':90,'A-':85,'B+':80,'B':75,'B-':70,'C+':65,'C':60,'C-':55,'D+':50,'D':45,'F':0};
+const STORE='gradingTool.v1';
+const $=id=>document.getElementById(id);
+let _u=0;const nid=()=>'c'+Date.now().toString(36)+(_u++);
+const blankStudent=()=>({sid:'',name:'',surname:'',email:'',scores:{}});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function defaultState(){
+  const c1={id:nid(),name:'Score 1',weight:50,max:100},c2={id:nid(),name:'Score 2',weight:50,max:100};
+  return{components:[c1,c2],finalId:c2.id,students:Array.from({length:10},blankStudent),
+    method:'bell',meanLetter:'C+',width:0.5,sdType:'sample',
+    useFinalMin:false,finalMin:40,excludeFromStats:true,
+    catalogue:{...DEFAULT_CAT},decimals:2,useLow:false,lowCut:15,lowF:true};
+}
+let state=defaultState();
+try{const s=JSON.parse(localStorage.getItem(STORE));if(s&&Array.isArray(s.components))state=Object.assign(defaultState(),s);}catch(e){}
+function save(){try{localStorage.setItem(STORE,JSON.stringify(state));}catch(e){}}
+
+function num(v){
+  if(v==null)return NaN;let s=String(v).trim().replace(/\s/g,'');if(s==='')return NaN;
+  const lc=s.lastIndexOf(','),ld=s.lastIndexOf('.');
+  if(lc>-1&&ld>-1){s=lc>ld?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');}
+  else if(lc>-1)s=s.replace(',','.');
+  return /^[-+]?\d*\.?\d+(e[-+]?\d+)?$/i.test(s)?parseFloat(s):NaN;
+}
+const round=(x,d)=>{const f=10**d;return Math.round((x+Number.EPSILON)*f)/f;};
+function ncdf(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2);
+  const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p;}
+function letterColor(L){return L==='F'?'#d9534f':'#000';}
+const badge=(L,title='',mark='')=>`<span class="lg${L==='F'?' f':''}" title="${title}">${L}${mark}</span>`;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),3500);}
+
+/* ---------- computation ---------- */
+function catLetter(t){for(let i=10;i>=1;i--){const L=LETTERS[i];const v=num(state.catalogue[L]);if(!isNaN(v)&&t>=v)return L;}return'F';}
+function compute(){
+  const S=state,comps=S.components;
+  const wsum=comps.reduce((a,c)=>a+(num(c.weight)||0),0);
+  const res=S.students.map(st=>{
+    const active=!!(st.sid||st.name||st.surname||st.email||comps.some(c=>String(st.scores[c.id]??'').trim()!==''));
+    if(!active)return{active:false};
+    let tot=0,missing=0;
+    comps.forEach(c=>{let v=num(st.scores[c.id]);if(isNaN(v)){v=0;missing++;}const mx=num(c.max)||100;tot+=(v/mx*100)*(num(c.weight)||0);});
+    tot=wsum>0?round(tot/wsum,+S.decimals):NaN;
+    let finalFail=false;
+    if(S.useFinalMin&&S.finalId&&comps.some(c=>c.id===S.finalId)){const fv=num(st.scores[S.finalId]);if(isNaN(fv)||fv<num(S.finalMin))finalFail=true;}
+    const lowOut=!!(S.useLow&&!isNaN(tot)&&tot<num(S.lowCut));
+    return{active:true,total:tot,missing,finalFail,lowOut};
+  });
+  const graded=res.filter(r=>r.active&&!isNaN(r.total));
+  const pool=graded.filter(r=>!(S.excludeFromStats&&r.finalFail)&&!r.lowOut);
+  const n=pool.length,mean=n?pool.reduce((a,r)=>a+r.total,0)/n:NaN;
+  const sd=n>1?Math.sqrt(pool.reduce((a,r)=>a+(r.total-mean)**2,0)/(S.sdType==='pop'?n:n-1)):0;
+  const m=LETTERS.indexOf(S.meanLetter),w=num(S.width)||0.5;
+  res.forEach(r=>{
+    if(!r.active)return;
+    r.z=sd>0&&!isNaN(r.total)?(r.total-mean)/sd:NaN;
+    if(r.finalFail||(r.lowOut&&S.lowF)){r.letter='F';return;}
+    if(isNaN(r.total)){r.letter='';return;}
+    if(S.method==='bell'){
+      if(!(sd>0)){r.letter=n?LETTERS[m]:'';return;}
+      let idx=m+Math.floor(r.z/w+0.5);idx=Math.max(0,Math.min(10,idx));r.letter=LETTERS[idx];
+    }else r.letter=catLetter(r.total);
+  });
+  return{res,graded,pool,n,mean,sd,wsum,m,w};
+}
+
+/* ---------- criteria panel ---------- */
+function renderComponents(){
+  $('comps').innerHTML=state.components.map((c,j)=>`<div class="comp" data-j="${j}">
+    <input data-f="name" value="${esc(c.name)}" placeholder="Criterion name">
+    <input type="number" data-f="weight" value="${esc(c.weight)}" min="0" step="any">
+    <input type="number" data-f="max" value="${esc(c.max)}" min="0" step="any">
+    <button class="icon" data-rmc="${j}" title="Remove criterion">×</button></div>`).join('');
+  updateWeightSum();renderFinalSelect();
+}
+function updateWeightSum(){
+  const s=state.components.reduce((a,c)=>a+(num(c.weight)||0),0);
+  const el=$('wsum');
+  if(Math.abs(s-100)<1e-9){el.className='note';el.textContent='Total weight: 100%';}
+  else{el.className='warn';el.textContent=`Total weight: ${round(s,2)}%. Weights are normalized to 100% when computing totals.`;}
+}
+$('comps').addEventListener('input',e=>{
+  const f=e.target.dataset.f;if(!f)return;const j=+e.target.closest('.comp').dataset.j;
+  state.components[j][f]=f==='name'?e.target.value:e.target.value;
+  updateWeightSum();renderFinalSelect();renderTableHead();updateResults();
+});
+$('comps').addEventListener('click',e=>{
+  const j=e.target.dataset.rmc;if(j==null)return;const c=state.components[+j];
+  if(state.components.length<=1){toast('At least one criterion is needed.');return;}
+  if(!confirm(`Remove "${c.name}" and all its scores?`))return;
+  state.components.splice(+j,1);state.students.forEach(s=>delete s.scores[c.id]);
+  if(state.finalId===c.id)state.finalId=state.components[state.components.length-1].id;
+  renderAll();
+});
+$('btnAddComp').onclick=()=>{state.components.push({id:nid(),name:'Score '+(state.components.length+1),weight:0,max:100});renderAll();};
+
+/* ---------- settings ---------- */
+function renderFinalSelect(){
+  if(!state.components.some(c=>c.id===state.finalId))state.finalId=state.components[state.components.length-1].id;
+  $('finalId').innerHTML=state.components.map(c=>`<option value="${c.id}" ${c.id===state.finalId?'selected':''}>${esc(c.name)}</option>`).join('');
+  const fc=state.components.find(c=>c.id===state.finalId);$('finalMax').textContent=fc?`out of ${fc.max}`:'';
+}
+function renderCatalogue(){
+  $('catTable').innerHTML='<table class="mini"><thead><tr><th>Letter</th><th>Min total</th><th>n</th></tr></thead><tbody>'+
+    LETTERS.slice().reverse().map(L=>`<tr><td>${badge(L)}</td>
+      <td><input type="number" step="any" data-cat="${L}" value="${esc(state.catalogue[L])}" ${L==='F'?'disabled':''}></td><td id="catn-${L}"></td></tr>`).join('')+'</tbody></table>';
+  checkCatalogue();
+}
+function checkCatalogue(){
+  let prev=Infinity,bad=false;for(let i=10;i>=1;i--){const v=num(state.catalogue[LETTERS[i]]);if(isNaN(v)||v>=prev)bad=true;prev=v;}
+  $('catWarn').textContent=bad?'Thresholds should strictly decrease from A to D.':'';
+}
+function renderSettings(){
+  document.querySelectorAll('input[name=method]').forEach(r=>r.checked=r.value===state.method);
+  $('meanLetter').innerHTML=LETTERS.map(L=>`<option ${L===state.meanLetter?'selected':''}>${L}</option>`).join('');
+  $('width').value=state.width;$('sdType').value=state.sdType;
+  $('useFinalMin').checked=state.useFinalMin;$('finalMin').value=state.finalMin;$('exclude').checked=state.excludeFromStats;
+  $('decimals').value=state.decimals;
+  $('useLow').checked=state.useLow;$('lowCut').value=state.lowCut;$('lowF').checked=state.lowF;
+  renderFinalSelect();renderCatalogue();toggleVis();
+}
+function toggleVis(){
+  $('bellBox').classList.toggle('hidden',state.method!=='bell');
+  $('catBox').classList.toggle('hidden',state.method!=='catalogue');
+  $('finalBox').classList.toggle('hidden',!state.useFinalMin);
+  $('exclRow').classList.toggle('hidden',state.method!=='bell');
+  $('lowBox').classList.toggle('hidden',!state.useLow);
+}
+document.querySelectorAll('input[name=method]').forEach(r=>r.onchange=()=>{state.method=r.value;toggleVis();updateResults();});
+$('meanLetter').onchange=e=>{state.meanLetter=e.target.value;updateResults();};
+$('width').oninput=e=>{state.width=e.target.value;updateResults();};
+$('sdType').onchange=e=>{state.sdType=e.target.value;updateResults();};
+$('useFinalMin').onchange=e=>{state.useFinalMin=e.target.checked;toggleVis();updateResults();if(state.useFinalMin){$('finalMin').focus();$('finalMin').select();}};
+$('finalId').onchange=e=>{state.finalId=e.target.value;renderFinalSelect();updateResults();};
+$('finalMin').oninput=e=>{state.finalMin=e.target.value;updateResults();};
+$('exclude').onchange=e=>{state.excludeFromStats=e.target.checked;updateResults();};
+$('useLow').onchange=e=>{state.useLow=e.target.checked;toggleVis();updateResults();if(state.useLow){$('lowCut').focus();$('lowCut').select();}};
+$('lowCut').oninput=e=>{state.lowCut=e.target.value;updateResults();};
+$('lowF').onchange=e=>{state.lowF=e.target.checked;updateResults();};
+$('decimals').onchange=e=>{state.decimals=+e.target.value;updateResults();};
+$('catTable').addEventListener('input',e=>{const L=e.target.dataset.cat;if(!L)return;state.catalogue[L]=e.target.value;checkCatalogue();updateResults();});
+$('btnCatReset').onclick=()=>{state.catalogue={...DEFAULT_CAT};renderCatalogue();updateResults();};
+
+/* ---------- table ---------- */
+const colKeys=()=>['sid','name','surname','email',...state.components.map(c=>'s:'+c.id)];
+let sortState={key:null,dir:1};
+function headHTML(){
+  const th=(k,t)=>`<th class="sortable" data-sort="${k}">${t}${sortState.key===k?(sortState.dir>0?' ▲':' ▼'):''}</th>`;
+  return'<tr><th class="rn">#</th>'+th('sid','Student ID')+th('name','Name')+th('surname','Surname')+'<th>E-mail</th>'+
+    state.components.map(c=>`<th>${esc(c.name)}<small>${esc(c.weight)}% · /${esc(c.max)}</small></th>`).join('')+
+    th('total','Total')+'<th>z</th>'+th('letter','Letter')+'<th></th></tr>';
+}
+function renderTableHead(){const h=$('tbl').querySelector('thead');if(h)h.innerHTML=headHTML();}
+function cell(i,k,v,cls){return`<td><input class="${cls||''}" data-r="${i}" data-k="${k}" value="${esc(v)}"${cls==='num'?' inputmode="decimal"':''}></td>`;}
+function renderTable(){
+  let h='<thead>'+headHTML()+'</thead><tbody>';
+  state.students.forEach((s,i)=>{
+    h+=`<tr><td class="rn">${i+1}</td>`+cell(i,'sid',s.sid)+cell(i,'name',s.name)+cell(i,'surname',s.surname)+cell(i,'email',s.email,'email')+
+      state.components.map(c=>cell(i,'s:'+c.id,s.scores[c.id]??'','num')).join('')+
+      `<td class="out" id="tot${i}"></td><td class="out z" id="z${i}"></td><td class="out" id="let${i}"></td><td><button class="icon" data-del="${i}" title="Delete row">×</button></td></tr>`;
+  });
+  $('tbl').innerHTML=h+'</tbody>';updateResults();
+}
+function setVal(i,k,v){const st=state.students[i];if(k.startsWith('s:'))st.scores[k.slice(2)]=v;else st[k]=v;}
+const tbl=$('tbl');
+tbl.addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;setVal(+t.dataset.r,t.dataset.k,t.value);updateResults();});
+tbl.addEventListener('click',e=>{
+  const d=e.target.dataset.del;if(d!=null){state.students.splice(+d,1);if(!state.students.length)state.students.push(blankStudent());renderTable();return;}
+  const th=e.target.closest('th[data-sort]');if(th)sortBy(th.dataset.sort);
+});
+tbl.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!e.target.dataset.k)return;e.preventDefault();
+  const r=+e.target.dataset.r+(e.shiftKey?-1:1);const n=tbl.querySelector(`input[data-r="${r}"][data-k="${e.target.dataset.k}"]`);if(n){n.focus();n.select();}
+});
+tbl.addEventListener('paste',e=>{
+  const t=e.target;if(!t.dataset||!t.dataset.k)return;
+  const txt=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n]/.test(txt.replace(/\s+$/,'')))return;
+  e.preventDefault();
+  const rows=txt.replace(/\r/g,'').replace(/\n+$/,'').split('\n').map(l=>l.split('\t'));
+  const keys=colKeys(),r0=+t.dataset.r,k0=keys.indexOf(t.dataset.k);
+  rows.forEach((row,di)=>{const ri=r0+di;while(state.students.length<=ri)state.students.push(blankStudent());
+    row.forEach((v,dj)=>{const k=keys[k0+dj];if(k)setVal(ri,k,v.trim());});});
+  renderTable();toast(`Pasted ${rows.length} row(s).`);
+});
+function sortBy(key){
+  sortState.dir=sortState.key===key?-sortState.dir:1;sortState.key=key;
+  const R=compute(),coll=new Intl.Collator('tr',{numeric:true,sensitivity:'base'});
+  const items=state.students.map((s,i)=>({s,r:R.res[i]}));
+  const empty=x=>!x.r.active;
+  items.sort((a,b)=>{
+    if(empty(a)!==empty(b))return empty(a)?1:-1;
+    let c;
+    if(key==='total')c=(a.r.total??-Infinity)-(b.r.total??-Infinity);
+    else if(key==='letter')c=LETTERS.indexOf(a.r.letter||'')-LETTERS.indexOf(b.r.letter||'');
+    else c=coll.compare(a.s[key]||'',b.s[key]||'');
+    return c*sortState.dir;
+  });
+  state.students=items.map(x=>x.s);renderTable();
+}
+$('btnAdd1').onclick=()=>{state.students.push(blankStudent());renderTable();};
+$('btnAdd10').onclick=()=>{for(let i=0;i<10;i++)state.students.push(blankStudent());renderTable();};
+$('btnTrim').onclick=()=>{const R=compute();state.students=state.students.filter((s,i)=>R.res[i].active);if(!state.students.length)state.students.push(blankStudent());renderTable();};
+$('btnClear').onclick=()=>{if(!confirm('Clear all students and scores? Criteria and settings are kept.'))return;state.students=Array.from({length:10},blankStudent);renderTable();};
+
+/* ---------- results ---------- */
+function updateResults(){
+  const R=compute(),d=+state.decimals;
+  R.res.forEach((r,i)=>{
+    const t=$('tot'+i),z=$('z'+i),l=$('let'+i);if(!t)return;
+    if(!r.active){t.textContent='';z.textContent='';l.innerHTML='';t.title='';t.classList.remove('miss');return;}
+    t.textContent=isNaN(r.total)?'—':r.total.toFixed(d);
+    t.title=r.missing?`${r.missing} empty score(s) counted as 0`:'';t.classList.toggle('miss',r.missing>0);
+    z.textContent=isNaN(r.z)?'':r.z.toFixed(2);
+    const why=r.finalFail?'Below final exam minimum':r.lowOut?(state.lowF?'Below exclusion cut-off (graded F)':'Excluded from curve statistics'):'';
+    l.innerHTML=r.letter?badge(r.letter,why,r.finalFail?'*':r.lowOut?'†':''):'';
+  });
+  renderStats(R);renderBoundaries(R);renderCharts(R);
+  const counts=letterCounts(R);LETTERS.forEach(L=>{const c=$('catn-'+L);if(c)c.textContent=counts[L];});
+  save();
+}
+function letterCounts(R){const c={};LETTERS.forEach(L=>c[L]=0);R.res.forEach(r=>{if(r.active&&r.letter)c[r.letter]++;});return c;}
+function renderStats(R){
+  const tots=R.graded.map(r=>r.total).sort((a,b)=>a-b),N=tots.length;
+  const med=N?(N%2?tots[(N-1)/2]:(tots[N/2-1]+tots[N/2])/2):NaN;
+  const ff=R.graded.filter(r=>r.finalFail).length,fails=R.graded.filter(r=>r.letter==='F').length;
+  const f=(x,k=2)=>isNaN(x)?'—':x.toFixed(k);
+  const card=(v,l)=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+  $('stats').innerHTML=card(N,'Students')+(state.method==='bell'?card(R.n,'In curve'):'')+card(f(R.mean),'Mean')+card(f(R.sd),'Std. dev.')+
+    card(f(med),'Median')+card(N?`${f(tots[0],1)}–${f(tots[N-1],1)}`:'—','Range')+
+    (state.useFinalMin?card(ff,'Below final min'):'')+(state.useLow?card(R.graded.filter(r=>r.lowOut).length,'Below cut-off'):'')+card(N?`${Math.round((N-fails)/N*100)}%`:'—','Pass rate');
+}
+function renderBoundaries(R){
+  const el=$('bounds');if(state.method!=='bell'){el.innerHTML='';return;}
+  const{m,w}=R,ok=R.n>=2&&R.sd>0,counts=letterCounts(R);
+  let h='<table class="mini"><thead><tr><th>Letter</th><th>z range</th><th>Total range</th><th>Normal</th><th>n</th></tr></thead><tbody>';
+  for(let i=10;i>=0;i--){
+    const zl=(i-m-0.5)*w,zu=(i-m+0.5)*w,sl=R.mean+zl*R.sd,su=R.mean+zu*R.sd;
+    const zr=i===10?`≥ ${zl.toFixed(2)}`:i===0?`< ${zu.toFixed(2)}`:`${zl.toFixed(2)} … ${zu.toFixed(2)}`;
+    const sr=!ok?'—':i===10?`≥ ${sl.toFixed(1)}`:i===0?`< ${su.toFixed(1)}`:`${sl.toFixed(1)} – ${su.toFixed(1)}`;
+    const p=(i===10?1:ncdf(zu))-(i===0?0:ncdf(zl));
+    h+=`<tr><td>${badge(LETTERS[i])}</td><td>${zr}</td><td>${sr}</td><td>${(p*100).toFixed(1)}%</td><td>${counts[LETTERS[i]]}</td></tr>`;
+  }
+  el.innerHTML=h+'</tbody></table>'+(ok?'<p class="note">"Normal" is the share each letter would get if totals were perfectly normal.</p>':'<p class="warn">Needs at least two graded students with different totals.</p>');
+}
+function renderCharts(R){
+  const counts=letterCounts(R),W=520,H=230,pl=34,pr=10,pt=14,pb=28,ih=H-pt-pb,iw=W-pl-pr;
+  const maxC=Math.max(1,...Object.values(counts)),step=Math.max(1,Math.ceil(maxC/5));
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Letter distribution">`;
+  for(let v=0;v<=maxC;v+=step){const y=pt+ih-ih*v/maxC;s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#ebe9e4"/><text x="${pl-6}" y="${y+4}" text-anchor="end">${v}</text>`;}
+  const bw=iw/11;
+  LETTERS.forEach((L,i)=>{const c=counts[L],h=ih*c/maxC,x=pl+i*bw+bw*0.15,y=pt+ih-h,ww=bw*0.7;
+    s+=`<rect x="${x}" y="${y}" width="${ww}" height="${h}" fill="${L==='F'?'#d9534f':'#000'}"/><text x="${x+ww/2}" y="${H-pb+17}" text-anchor="middle">${L}</text>`;
+    if(c)s+=`<text x="${x+ww/2}" y="${y-4}" text-anchor="middle" style="font-weight:600;fill:#1d2127">${c}</text>`;});
+  $('chartLetters').innerHTML=s+'</svg>';
+
+  // histogram + normal curve
+  const bins=Array(20).fill(0);R.graded.forEach(r=>{bins[Math.max(0,Math.min(19,Math.floor(r.total/5)))]++;});
+  const ok=R.n>=2&&R.sd>0,pdf=x=>Math.exp(-0.5*((x-R.mean)/R.sd)**2)/(R.sd*Math.sqrt(2*Math.PI));
+  const peak=ok?R.n*5*pdf(R.mean):0,maxY=Math.max(1,...bins,peak);
+  const xs=v=>pl+iw*v/100,ys=v=>pt+ih-ih*v/maxY;
+  let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Histogram of weighted totals">`;
+  const st2=Math.max(1,Math.ceil(maxY/5));
+  for(let v=0;v<=maxY;v+=st2)g+=`<line x1="${pl}" x2="${W-pr}" y1="${ys(v)}" y2="${ys(v)}" stroke="#ebe9e4"/><text x="${pl-6}" y="${ys(v)+4}" text-anchor="end">${v}</text>`;
+  for(let v=0;v<=100;v+=10)g+=`<text x="${xs(v)}" y="${H-pb+17}" text-anchor="middle">${v}</text>`;
+  bins.forEach((c,i)=>{if(c)g+=`<rect x="${xs(i*5)+1}" y="${ys(c)}" width="${xs(5)-xs(0)-2}" height="${pt+ih-ys(c)}" fill="#bbb" stroke="#000"/>`;});
+  if(state.method==='bell'&&ok){
+    for(let i=1;i<=10;i++){const b=R.mean+(i-R.m-0.5)*R.w*R.sd;if(b<=0||b>=100)continue;
+      g+=`<line x1="${xs(b)}" x2="${xs(b)}" y1="${pt}" y2="${pt+ih}" stroke="#000" stroke-dasharray="3 3"/><text x="${xs(b)+3}" y="${pt+9}" style="font-weight:bold">${LETTERS[i]}</text>`;}
+  }else if(state.method==='catalogue'){
+    for(let i=1;i<=10;i++){const b=num(state.catalogue[LETTERS[i]]);if(isNaN(b)||b<=0||b>=100)continue;
+      g+=`<line x1="${xs(b)}" x2="${xs(b)}" y1="${pt}" y2="${pt+ih}" stroke="#000" stroke-dasharray="3 3"/><text x="${xs(b)+3}" y="${pt+9}" style="font-weight:bold">${LETTERS[i]}</text>`;}
+  }
+  if(state.useLow){const c=num(state.lowCut);if(c>0&&c<100)g+=`<rect x="${xs(0)}" y="${pt}" width="${xs(c)-xs(0)}" height="${ih}" fill="#d9534f" opacity="0.12"/><line x1="${xs(c)}" x2="${xs(c)}" y1="${pt}" y2="${pt+ih}" stroke="#d9534f" stroke-width="2"/><text x="${xs(c)-3}" y="${pt+ih-6}" text-anchor="end" style="fill:#d9534f;font-weight:bold">cut</text>`;}
+  if(ok){let d='';for(let k=0;k<=200;k++){const x=k/2;d+=(k?'L':'M')+xs(x).toFixed(1)+','+ys(R.n*5*pdf(x)).toFixed(1);}
+    g+=`<path d="${d}" fill="none" stroke="#0275d8" stroke-width="2"/><line x1="${xs(R.mean)}" x2="${xs(R.mean)}" y1="${pt}" y2="${pt+ih}" stroke="#0275d8" stroke-width="1"/>`;}
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${pt+ih}" y2="${pt+ih}" stroke="#9a9a9a"/>`;
+  $('chartHist').innerHTML=g+'</svg>';
+}
+
+/* ---------- CSV import ---------- */
+function parseCSV(text,delim){
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=ch;}
+    else if(ch==='"')q=true;
+    else if(ch===delim){row.push(f);f='';}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f='';}
+    else f+=ch;}
+  if(f!==''||row.length){row.push(f);rows.push(row);}
+  return rows;
+}
+function detectDelim(text){const line=text.split(/\r?\n/).find(l=>l.trim())||'';
+  const c={',':0,';':0,'\t':0,'|':0};let q=false;for(const ch of line){if(ch==='"')q=!q;else if(!q&&ch in c)c[ch]++;}
+  return Object.entries(c).sort((a,b)=>b[1]-a[1])[0][1]?Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]:',';}
+const imp={buf:null,text:'',enc:'utf-8',delim:',',header:true,headers:[],data:[],map:null};
+function decodeImp(){imp.text=new TextDecoder(imp.enc).decode(imp.buf).replace(/^\uFEFF/,'');}
+function impParse(){
+  const rows=parseCSV(imp.text,imp.delim).filter(r=>r.some(x=>String(x).trim()!==''));
+  const nc=rows.reduce((a,r)=>Math.max(a,r.length),0);
+  imp.headers=Array.from({length:nc},(_,i)=>imp.header&&rows.length?(String(rows[0][i]??'').trim()||'Column '+(i+1)):'Column '+(i+1));
+  imp.data=imp.header?rows.slice(1):rows;
+}
+function guessMap(){
+  impParse();
+  const H=imp.headers.map(h=>h.toLocaleLowerCase('tr'));
+  const find=(re,ex=[])=>H.findIndex((h,i)=>re.test(h)&&!ex.includes(i));
+  const m={sid:-1,name:-1,surname:-1,full:-1,email:-1,nameMode:'separate',scores:[],mode:imp.map?imp.map.mode:'replace'};
+  m.email=find(/e-?mail|e-?posta|posta/);
+  const full=find(/ad[ıi]?\s*[-\/]?\s*soyad|name\s*[-\/]?\s*surname|full\s*name|ad\s*ve\s*soyad/,[m.email]);
+  if(full>=0){m.full=full;m.nameMode='full';}
+  m.surname=find(/soyad|surname|last\s*name|family/,[m.full]);
+  m.sid=find(/öğrenci\s*n|ogrenci\s*n|student\s*(id|no|number)|^id$|^no$|numara|number|\bid\b/,[m.email,m.surname,m.full]);
+  m.name=find(/^ad[ıi]?$|first\s*name|given|^name$|^isim$/,[m.surname,m.sid,m.email,m.full]);
+  if(m.name>=0||m.surname>=0){if(m.full>=0&&m.name>=0&&m.surname>=0){m.full=-1;m.nameMode='separate';}}
+  if(m.full<0&&m.name<0&&m.surname<0){const f=find(/ad.*soyad|name|isim/,[m.sid,m.email]);if(f>=0){m.full=f;m.nameMode='full';}}
+  const used=[m.sid,m.name,m.surname,m.full,m.email],usedT=new Set();
+  imp.headers.forEach((h,i)=>{
+    if(used.includes(i))return;
+    const vals=imp.data.map(r=>r[i]).filter(v=>v!=null&&String(v).trim()!=='');if(!vals.length)return;
+    if(vals.filter(v=>!isNaN(num(v))).length/vals.length<0.8)return;
+    let t=state.components.find(c=>!usedT.has(c.id)&&c.name.toLocaleLowerCase('tr')===H[i]);
+    if(!t)t=state.components.find(c=>!usedT.has(c.id)&&/^score \d+$/i.test(c.name));
+    if(t)usedT.add(t.id);m.scores.push({col:i,target:t?t.id:'__new'});
+  });
+  if(!m.scores.length)m.scores.push({col:-1,target:state.components[0].id});
+  imp.map=m;
+}
+function buildImportUI(){
+  const m=imp.map;
+  const opts=sel=>'<option value="-1">— none —</option>'+imp.headers.map((h,i)=>`<option value="${i}"${i===sel?' selected':''}>${esc(h)}</option>`).join('');
+  const tgt=sel=>state.components.map(c=>`<option value="${c.id}"${c.id===sel?' selected':''}>${esc(c.name)}</option>`).join('')+`<option value="__new"${sel==='__new'?' selected':''}>+ New score column (CSV header as name)</option>`;
+  const dl={',':'Comma ( , )',';':'Semicolon ( ; )','\t':'Tab','|':'Pipe ( | )'};
+  const prev=imp.data.slice(0,6);
+  let h=`<div class="row">
+    <label>Delimiter <select id="impDelim">${Object.entries(dl).map(([k,v])=>`<option value="${k==='\t'?'tab':k}"${k===imp.delim?' selected':''}>${v}</option>`).join('')}</select></label>
+    <label>Encoding <select id="impEnc">${['utf-8','windows-1254','iso-8859-9'].map(e=>`<option${e===imp.enc?' selected':''}>${e}</option>`).join('')}</select></label>
+    <label><input type="checkbox" id="impHeader"${imp.header?' checked':''}> First row is a header</label>
+    <span class="note" style="margin:0">${imp.data.length} data row(s)</span></div>
+  <div class="preview"><table><thead><tr>${imp.headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${prev.map(r=>`<tr>${imp.headers.map((_,i)=>`<td>${esc(r[i]??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <div class="mapgrid">
+    <label>Student ID</label><select id="mSid">${opts(m.sid)}</select>
+    <label>Name format</label><div class="seg"><label><input type="radio" name="nmode" value="separate"${m.nameMode==='separate'?' checked':''}>Separate columns</label><label><input type="radio" name="nmode" value="full"${m.nameMode==='full'?' checked':''}>One "Name Surname" column</label></div>
+    ${m.nameMode==='separate'?`<label>Name</label><select id="mName">${opts(m.name)}</select><label>Surname</label><select id="mSurname">${opts(m.surname)}</select>`
+      :`<label>Name Surname</label><div><select id="mFull">${opts(m.full)}</select><div class="note">Split at the last space: the last word becomes the surname.</div></div>`}
+    <label>E-mail</label><select id="mEmail">${opts(m.email)}</select>
+  </div>
+  <div class="sub"><b>Score columns</b> <span class="note">CSV column → criterion in the grading table</span>
+    <div id="mScores" style="margin-top:8px">${m.scores.map((s,j)=>`<div class="maprow" data-j="${j}"><select class="mcol">${opts(s.col)}</select><span>→</span><select class="mtgt">${tgt(s.target)}</select><button class="icon" data-rmmap="${j}">×</button></div>`).join('')}</div>
+    <button id="mAddScore">+ Add score column</button>
+  </div>
+  <div class="sub"><b>Import mode</b>
+    <div class="row">
+      <label><input type="radio" name="imode" value="replace"${m.mode==='replace'?' checked':''}> Replace all students</label>
+      <label><input type="radio" name="imode" value="append"${m.mode==='append'?' checked':''}> Append to list</label>
+      <label><input type="radio" name="imode" value="merge"${m.mode==='merge'?' checked':''}> Merge by Student ID (update scores of existing students)</label>
+    </div></div>`;
+  $('impBody').innerHTML=h;
+}
+function readImportUI(){
+  const m=imp.map,v=id=>$(id)?+$(id).value:-1;
+  m.sid=v('mSid');m.email=v('mEmail');
+  if($('mName')){m.name=v('mName');m.surname=v('mSurname');}
+  if($('mFull'))m.full=v('mFull');
+  const nm=document.querySelector('input[name=nmode]:checked');if(nm)m.nameMode=nm.value;
+  const im=document.querySelector('input[name=imode]:checked');if(im)m.mode=im.value;
+  m.scores=[...document.querySelectorAll('#mScores .maprow')].map(r=>({col:+r.querySelector('.mcol').value,target:r.querySelector('.mtgt').value}));
+}
+$('impBody').addEventListener('change',e=>{
+  const id=e.target.id;
+  if(id==='impDelim'){readImportUI();imp.delim=e.target.value==='tab'?'\t':e.target.value;guessMap();buildImportUI();}
+  else if(id==='impEnc'){readImportUI();imp.enc=e.target.value;decodeImp();guessMap();buildImportUI();}
+  else if(id==='impHeader'){readImportUI();imp.header=e.target.checked;guessMap();buildImportUI();}
+  else if(e.target.name==='nmode'){readImportUI();buildImportUI();}
+});
+$('impBody').addEventListener('click',e=>{
+  if(e.target.id==='mAddScore'){readImportUI();imp.map.scores.push({col:-1,target:'__new'});buildImportUI();}
+  const j=e.target.dataset.rmmap;if(j!=null){readImportUI();imp.map.scores.splice(+j,1);buildImportUI();}
+});
+async function loadCSVFile(f){
+  imp.buf=await f.arrayBuffer();imp.enc='utf-8';decodeImp();
+  if(imp.text.includes('\uFFFD')){imp.enc='windows-1254';decodeImp();}
+  imp.delim=detectDelim(imp.text);imp.header=true;imp.map=null;
+  guessMap();buildImportUI();$('impModal').classList.add('open');
+}
+$('fileCSV').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadCSVFile(f);};
+const uz=$('uploadZone');
+['dragenter','dragover'].forEach(t=>uz.addEventListener(t,e=>{e.preventDefault();uz.classList.add('drag');}));
+['dragleave','drop'].forEach(t=>uz.addEventListener(t,e=>{e.preventDefault();uz.classList.remove('drag');}));
+uz.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)loadCSVFile(f);});
+window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
+$('impCancel').onclick=()=>$('impModal').classList.remove('open');
+$('impGo').onclick=()=>{
+  readImportUI();const m=imp.map;
+  const sm=m.scores.filter(s=>s.col>=0);
+  const hasName=m.nameMode==='full'?m.full>=0:(m.name>=0||m.surname>=0);
+  if(m.sid<0&&!hasName&&m.email<0){toast('Select at least a Student ID, name or e-mail column.');return;}
+  if(m.mode==='merge'&&m.sid<0){toast('Merging needs a Student ID column.');return;}
+  const tg=sm.map(s=>s.target).filter(t=>t!=='__new');if(new Set(tg).size!==tg.length){toast('Two CSV columns point to the same criterion.');return;}
+  const newC=[];
+  const maps=sm.map(s=>{let id=s.target;if(id==='__new'){const c={id:nid(),name:imp.headers[s.col],weight:0,max:100};state.components.push(c);newC.push(c.name);id=c.id;}return{col:s.col,id};});
+  const g=(r,i)=>i>=0?String(r[i]??'').trim():'';
+  const incoming=imp.data.map(r=>{
+    const st=blankStudent();st.sid=g(r,m.sid);st.email=g(r,m.email);
+    if(m.nameMode==='full'){const p=g(r,m.full).split(/\s+/).filter(Boolean);st.surname=p.length>1?p.pop():'';st.name=p.join(' ');}
+    else{st.name=g(r,m.name);st.surname=g(r,m.surname);}
+    maps.forEach(mp=>st.scores[mp.id]=g(r,mp.col));return st;
+  }).filter(st=>st.sid||st.name||st.surname||st.email||Object.values(st.scores).some(v=>v!==''));
+  const R=compute(),existing=state.students.filter((s,i)=>R.res[i]&&R.res[i].active);
+  let msg='';
+  if(m.mode==='replace'){state.students=incoming;msg=`Imported ${incoming.length} student(s).`;}
+  else if(m.mode==='append'){state.students=existing.concat(incoming);msg=`Appended ${incoming.length} student(s).`;}
+  else{
+    let upd=0,add=0;const key=s=>s.sid.trim().toLocaleLowerCase('tr');
+    incoming.forEach(st=>{const ex=existing.find(x=>x.sid&&key(x)===key(st));
+      if(ex){['name','surname','email'].forEach(k=>{if(st[k])ex[k]=st[k];});Object.entries(st.scores).forEach(([k,v])=>{if(v!=='')ex.scores[k]=v;});upd++;}
+      else{existing.push(st);add++;}});
+    state.students=existing;msg=`Updated ${upd}, added ${add} student(s).`;
+  }
+  if(!state.students.length)state.students.push(blankStudent());
+  $('impModal').classList.remove('open');sortState.key=null;renderAll();
+  toast(msg+(newC.length?` New criteria (${newC.join(', ')}) have weight 0. Set their weights.`:''));
+};
+
+/* ---------- export / project files ---------- */
+function download(name,content,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+const csvq=v=>{const s=String(v??'');return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+$('btnExport').onclick=()=>{
+  const R=compute(),comps=state.components,d=+state.decimals;
+  const lines=[['Student ID','Name','Surname','E-mail',...comps.map(c=>c.name),'Weighted total','z','Letter','Note']];
+  state.students.forEach((s,i)=>{const r=R.res[i];if(!r.active)return;
+    lines.push([s.sid,s.name,s.surname,s.email,...comps.map(c=>s.scores[c.id]??''),isNaN(r.total)?'':r.total.toFixed(d),isNaN(r.z)?'':r.z.toFixed(3),r.letter,r.finalFail?'Below final exam minimum':r.lowOut?(state.lowF?'Below exclusion cut-off':'Excluded from curve statistics'):'']);});
+  download('grades.csv','\uFEFF'+lines.map(l=>l.map(csvq).join(',')).join('\r\n'),'text/csv;charset=utf-8');
+};
+$('btnSave').onclick=()=>download('grading-project.json',JSON.stringify(state,null,1),'application/json');
+$('btnOpen').onclick=()=>$('fileJSON').click();
+$('fileJSON').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const s=JSON.parse(await f.text());if(!Array.isArray(s.components))throw 0;state=Object.assign(defaultState(),s);sortState.key=null;renderAll();toast('Project loaded.');}
+  catch(err){toast('Could not read that project file.');}};
+$('btnPrint').onclick=()=>window.print();
+
+function renderAll(){renderComponents();renderSettings();renderTable();}
+renderAll();
+</script>
+</body>
+</html>
